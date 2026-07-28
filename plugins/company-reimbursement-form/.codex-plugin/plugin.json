@@ -1,0 +1,36 @@
+{
+  "name": "company-reimbursement-form",
+  "version": "1.0.0+codex.20260728030116",
+  "description": "A Codex plugin for preparing company reimbursement forms from confirmed expenses and receipt evidence.",
+  "author": {
+    "name": "Zacks",
+    "url": "https://github.com/zacks3176"
+  },
+  "homepage": "https://github.com/zacks3176/company-reimbursement-form",
+  "repository": "https://github.com/zacks3176/company-reimbursement-form",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "reimbursement",
+    "expense",
+    "excel",
+    "feishu"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Company Reimbursement Form",
+    "shortDescription": "Create company reimbursement forms from confirmed expenses and receipts.",
+    "longDescription": "Create company Excel reimbursement forms from confirmed expenses and receipt evidence, with optional small-expense tracking and reminders.",
+    "developerName": "Zacks",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Create a reimbursement form from my expense details and receipts.",
+      "Check whether this confirmed small expense belongs in this week's record."
+    ],
+    "brandColor": "#2563EB"
+  }
+}
