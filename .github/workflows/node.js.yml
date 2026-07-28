@@ -22,7 +22,7 @@ jobs:
           node-version: 22
 
       - name: Verify skill package
-        run: node scripts/verify-install.mjs
+        run: npm run check
 
       - name: Check script syntax
         run: npm run check:scripts
