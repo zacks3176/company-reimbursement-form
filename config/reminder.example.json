@@ -1,0 +1,10 @@
+{
+  "channel": "feishu",
+  "openId": "ou_REPLACEWITHRECIPIENT",
+  "identity": "bot",
+  "larkCliPath": "",
+  "reminderWeekday": 4,
+  "reminderTime": "16:00",
+  "messagePrefix": "小额报销提醒",
+  "taskName": "小额报销提醒"
+}

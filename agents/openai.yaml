@@ -1,0 +1,4 @@
+interface:
+  display_name: "报销"
+  short_description: "按公司模板与规则填写费用报销单，保留原版式与合计公式"
+  default_prompt: "Use $company-reimbursement-form to create a reimbursement form from my expense details and receipts."

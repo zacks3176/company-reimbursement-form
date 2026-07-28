@@ -1,0 +1,20 @@
+# Local reimbursement data and generated documents
+*.xlsx
+!assets/reimbursement-form-template.xlsx
+*.pdf
+*.png
+!assets/form-filling-guide.png
+outputs/
+receipts/
+
+# Per-user configuration and runtime state
+reimbursement-small-expenses*.json
+config/reminder.json
+config/user-profile.json
+.env
+node_modules/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
