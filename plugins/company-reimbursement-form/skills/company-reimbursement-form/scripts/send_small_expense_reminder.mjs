@@ -1,6 +1,7 @@
 /** Send one Thursday Feishu summary for the current open small-expense record. */
 import fs from "node:fs/promises";
 import { spawn } from "node:child_process";
+import { listOpenWeeks } from "./small-expense-state.mjs";
 
 function argument(flag) {
   const index = process.argv.indexOf(flag);
@@ -14,14 +15,6 @@ function shanghaiToday() {
   }).formatToParts(new Date());
   const value = (type) => parts.find((part) => part.type === type)?.value;
   return `${value("year")}-${value("month")}-${value("day")}`;
-}
-
-function mondayFor(dateText) {
-  const [year, month, day] = dateText.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  const weekday = date.getUTCDay() || 7;
-  date.setUTCDate(date.getUTCDate() - weekday + 1);
-  return date.toISOString().slice(0, 10);
 }
 
 function weekdayNumber(date) {
@@ -67,31 +60,37 @@ try {
   }
   throw error;
 }
-const weekStart = mondayFor(today);
-const week = state.weeks?.[weekStart];
-if (!week || week.status !== "open" || !Array.isArray(week.items) || week.items.length === 0) {
-  console.log(JSON.stringify({ sent: false, reason: "no_open_items", weekStart }, null, 2));
+const openWeeks = listOpenWeeks(state);
+if (openWeeks.length === 0) {
+  console.log(JSON.stringify({ sent: false, reason: "no_open_items" }, null, 2));
   process.exit(0);
 }
-if (week.reminderStatus === "notified") {
-  console.log(JSON.stringify({ sent: false, reason: "already_notified", weekStart }, null, 2));
+if (openWeeks.every(({ weekStart }) => state.weeks[weekStart].remindedOn === today)) {
+  console.log(JSON.stringify({ sent: false, reason: "already_notified", today }, null, 2));
   process.exit(0);
 }
-const total = week.items.reduce((sum, item) => sum + Number(item.amountCents ?? Math.round(Number(item.amount) * 100)), 0) / 100;
+const itemCount = openWeeks.reduce((sum, week) => sum + week.itemCount, 0);
+const totalCents = openWeeks.reduce((sum, week) => sum + week.totalCents, 0);
+const total = totalCents / 100;
+const oldestWeekStart = openWeeks[0].weekStart;
 const messagePrefix = String(config.messagePrefix || "小额报销提醒").trim();
-const message = `${messagePrefix}：本周已记录 ${week.items.length} 笔，合计 ¥${total.toFixed(2)}。本机记录表已更新：${week.draftWorkbookPath}`;
+const message = `${messagePrefix}：有 ${openWeeks.length} 周未提交报销，共 ${itemCount} 笔，合计 ¥${(totalCents / 100).toFixed(2)}。最早为 ${openWeeks[0].weekStart} 当周。回复“导出报销表格”可合并导出。`;
 if (dryRun) {
-  console.log(JSON.stringify({ sent: false, dryRun: true, weekStart, recipient: config.openId, identity: config.identity, message }, null, 2));
+  console.log(JSON.stringify({ sent: false, dryRun: true, openWeekCount: openWeeks.length, itemCount, total, oldestWeekStart, recipient: config.openId, identity: config.identity, message }, null, 2));
   process.exit(0);
 }
 
 const cli = config.larkCliPath || process.env.LARK_CLI_PATH || "lark-cli.cmd";
 try {
-  await execute(cli, ["im", "+messages-send", "--user-id", config.openId, "--text", message, "--as", config.identity, "--idempotency-key", `small-expense-${weekStart}`]);
+  await execute(cli, ["im", "+messages-send", "--user-id", config.openId, "--text", message, "--as", config.identity, "--idempotency-key", `small-expense-reminder-${today}`]);
 } catch (error) {
   throw new Error(`Unable to run Feishu CLI at '${cli}'. Set config.larkCliPath or LARK_CLI_PATH, then verify the CLI login. Original error: ${error.message}`);
 }
-week.reminderStatus = "notified";
-week.remindedAt = new Date().toISOString();
+for (const { weekStart } of openWeeks) {
+  const week = state.weeks[weekStart];
+  week.reminderStatus = "notified";
+  week.remindedAt = new Date().toISOString();
+  week.remindedOn = today;
+}
 await fs.writeFile(statePath, `${JSON.stringify(state, null, 2)}\n`, "utf8");
-console.log(JSON.stringify({ sent: true, weekStart, itemCount: week.items.length, total }, null, 2));
+console.log(JSON.stringify({ sent: true, openWeekCount: openWeeks.length, itemCount, total, oldestWeekStart }, null, 2));
