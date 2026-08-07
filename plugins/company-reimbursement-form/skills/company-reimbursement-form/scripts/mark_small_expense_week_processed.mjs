@@ -1,5 +1,6 @@
 /** Mark a weekly pool as processed only after a reimbursement workbook exported successfully. */
 import fs from "node:fs/promises";
+import path from "node:path";
 
 function argument(flag) {
   const index = process.argv.indexOf(flag);
@@ -21,10 +22,15 @@ function argumentsFor(flag) {
 const statePath = argument("--state");
 const weekStarts = argumentsFor("--week-start");
 const outputPath = argument("--output");
+let outputStats;
 try {
-  await fs.access(outputPath);
-} catch {
+  outputStats = await fs.stat(outputPath);
+} catch (error) {
+  if (error?.code !== "ENOENT") throw error;
   throw new Error(`Claimed workbook does not exist: ${outputPath}`);
+}
+if (!outputStats.isFile() || path.extname(outputPath).toLowerCase() !== ".xlsx") {
+  throw new Error(`Claimed workbook must be a regular .xlsx file: ${outputPath}`);
 }
 const state = JSON.parse(await fs.readFile(statePath, "utf8"));
 const weeks = weekStarts.map((weekStart) => ({ weekStart, week: state.weeks?.[weekStart] }));

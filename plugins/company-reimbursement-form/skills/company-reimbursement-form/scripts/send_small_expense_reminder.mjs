@@ -1,6 +1,7 @@
 /** Send one Thursday Feishu summary for the current open small-expense record. */
 import fs from "node:fs/promises";
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { listOpenWeeks } from "./small-expense-state.mjs";
 
 function argument(flag) {
@@ -31,6 +32,18 @@ function execute(command, args) {
     child.on("error", reject);
     child.on("close", (code) => code === 0 ? resolve(stdout) : reject(new Error(stderr || `${command} exited ${code}`)));
   });
+}
+
+function stableJson(value) {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function digest(value) {
+  return createHash("sha256").update(stableJson(value)).digest("hex");
 }
 
 const statePath = argument("--state");
@@ -75,6 +88,16 @@ const total = totalCents / 100;
 const oldestWeekStart = openWeeks[0].weekStart;
 const messagePrefix = String(config.messagePrefix || "小额报销提醒").trim();
 const message = `${messagePrefix}：有 ${openWeeks.length} 周未提交报销，共 ${itemCount} 笔，合计 ¥${(totalCents / 100).toFixed(2)}。最早为 ${openWeeks[0].weekStart} 当周。回复“导出报销表格”可合并导出。`;
+const reminderSnapshot = {
+  message,
+  openWeeks: openWeeks.map(({ weekStart, items }) => ({
+    weekStart,
+    items: [...items].sort((left, right) => stableJson(left).localeCompare(stableJson(right))),
+  })),
+};
+const snapshotDigest = digest(reminderSnapshot);
+const deliveryDigest = digest({ recipient: config.openId, identity: config.identity, scheduledDate: today, snapshotDigest });
+const idempotencyKey = `ser-${today.replaceAll("-", "")}-${deliveryDigest.slice(0, 32)}`;
 if (dryRun) {
   console.log(JSON.stringify({ sent: false, dryRun: true, openWeekCount: openWeeks.length, itemCount, total, oldestWeekStart, recipient: config.openId, identity: config.identity, message }, null, 2));
   process.exit(0);
@@ -82,7 +105,7 @@ if (dryRun) {
 
 const cli = config.larkCliPath || process.env.LARK_CLI_PATH || "lark-cli.cmd";
 try {
-  await execute(cli, ["im", "+messages-send", "--user-id", config.openId, "--text", message, "--as", config.identity, "--idempotency-key", `small-expense-reminder-${today}`]);
+  await execute(cli, ["im", "+messages-send", "--user-id", config.openId, "--text", message, "--as", config.identity, "--idempotency-key", idempotencyKey]);
 } catch (error) {
   throw new Error(`Unable to run Feishu CLI at '${cli}'. Set config.larkCliPath or LARK_CLI_PATH, then verify the CLI login. Original error: ${error.message}`);
 }
