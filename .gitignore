@@ -13,6 +13,7 @@ plugins/company-reimbursement-form/skills/company-reimbursement-form/config/remi
 plugins/company-reimbursement-form/skills/company-reimbursement-form/config/user-profile.json
 .env
 node_modules/
+.worktrees/
 
 # OS/editor files
 .DS_Store
