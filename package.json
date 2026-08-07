@@ -4,8 +4,9 @@
   "version": "1.0.0",
   "description": "A Codex plugin for filling a company reimbursement workbook from approved expenses and receipt evidence.",
   "scripts": {
+    "test": "node --test",
     "check": "node plugins/company-reimbursement-form/skills/company-reimbursement-form/scripts/verify-install.mjs",
-    "check:scripts": "node --check plugins/company-reimbursement-form/skills/company-reimbursement-form/scripts/fill_reimbursement_form.mjs && node --check plugins/company-reimbursement-form/skills/company-reimbursement-form/scripts/update_small_expense_pool.mjs && node --check plugins/company-reimbursement-form/skills/company-reimbursement-form/scripts/prepare_small_expense_reimbursement.mjs && node --check plugins/company-reimbursement-form/skills/company-reimbursement-form/scripts/send_small_expense_reminder.mjs && node --check plugins/company-reimbursement-form/skills/company-reimbursement-form/scripts/mark_small_expense_week_processed.mjs"
+    "check:scripts": "node --check plugins/company-reimbursement-form/skills/company-reimbursement-form/scripts/fill_reimbursement_form.mjs && node --check plugins/company-reimbursement-form/skills/company-reimbursement-form/scripts/small-expense-state.mjs && node --check plugins/company-reimbursement-form/skills/company-reimbursement-form/scripts/update_small_expense_pool.mjs && node --check plugins/company-reimbursement-form/skills/company-reimbursement-form/scripts/prepare_small_expense_reimbursement.mjs && node --check plugins/company-reimbursement-form/skills/company-reimbursement-form/scripts/send_small_expense_reminder.mjs && node --check plugins/company-reimbursement-form/skills/company-reimbursement-form/scripts/mark_small_expense_week_processed.mjs"
   },
   "engines": {
     "node": ">=20"

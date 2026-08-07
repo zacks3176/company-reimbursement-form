@@ -9,24 +9,12 @@
  */
 import fs from "node:fs/promises";
 import path from "node:path";
+import { assertWeekIntegrity, mondayFor } from "./small-expense-state.mjs";
 
 function argument(flag) {
   const index = process.argv.indexOf(flag);
   if (index < 0 || !process.argv[index + 1]) throw new Error(`Missing ${flag}`);
   return process.argv[index + 1];
-}
-
-function mondayFor(dateText) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateText));
-  if (!match) throw new Error(`Invalid occurrenceDate: ${dateText}`);
-  const [, yearText, monthText, dayText] = match;
-  const date = new Date(Date.UTC(Number(yearText), Number(monthText) - 1, Number(dayText)));
-  if (date.getUTCFullYear() !== Number(yearText) || date.getUTCMonth() !== Number(monthText) - 1 || date.getUTCDate() !== Number(dayText)) {
-    throw new Error(`Invalid occurrenceDate: ${dateText}`);
-  }
-  const weekday = date.getUTCDay() || 7;
-  date.setUTCDate(date.getUTCDate() - weekday + 1);
-  return date.toISOString().slice(0, 10);
 }
 
 function businessReason(value) {
@@ -109,6 +97,7 @@ for (const expense of input.expenses) {
 
 for (const [weekStart, week] of Object.entries(state.weeks)) normalizeWeek(weekStart, week);
 
+assertWeekIntegrity(state);
 await fs.mkdir(path.dirname(statePath), { recursive: true });
 await fs.writeFile(statePath, `${JSON.stringify(state, null, 2)}\n`, "utf8");
 const weeks = Object.entries(state.weeks).map(([weekStart, week]) => ({
